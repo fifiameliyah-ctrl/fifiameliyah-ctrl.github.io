@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aplikasi Data Pasien</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: Arial, sans-serif; }
+    body { display: flex; min-height: 100vh; background: #f1f5f9; color: #1e293b; }
+    .sidebar { width: 220px; flex-shrink: 0; background: #087f8c; color: white; padding: 25px 20px; }
+    .sidebar h2 { margin-bottom: 28px; }
+    .sidebar p { padding: 12px 5px; }
+    .main { flex: 1; min-width: 0; padding: 30px; }
+    header { margin-bottom: 25px; }
+    header p { color: #64748b; margin-top: 8px; }
+    .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-bottom: 24px; }
+    .card, .panel { background: white; padding: 22px; border-radius: 10px; box-shadow: 0 2px 8px #00000010; }
+    .card h3 { color: #64748b; font-size: 15px; }
+    .card h2 { color: #087f8c; margin-top: 12px; font-size: 30px; }
+    .panel { margin-bottom: 24px; }
+    .panel h2 { margin-bottom: 18px; font-size: 20px; }
+    form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    input, select { width: 100%; padding: 12px; border: 1px solid #cbd5e1; border-radius: 6px; background: white; }
+    label { align-self: center; font-size: 14px; }
+    button { border: 0; border-radius: 6px; padding: 11px 14px; background: #087f8c; color: white; cursor: pointer; }
+    button:hover { background: #05616b; }
+    .table-container { overflow-x: auto; }
+    table { width: 100%; min-width: 650px; border-collapse: collapse; }
+    th, td { padding: 12px; border-bottom: 1px solid #e2e8f0; text-align: left; }
+    th { background: #e0f2f1; }
+    .hapus { background: #dc3545; padding: 8px 11px; }
+    .kosong { color: #64748b; text-align: center; }
+    @media (max-width: 768px) {
+      body { display: block; }
+      .sidebar { width: 100%; min-height: auto; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 14px; }
+      .sidebar h2 { margin: 0 10px 0 0; }
+      .sidebar p { padding: 8px 3px; }
+      .main { padding: 16px; }
+      .cards { grid-template-columns: 1fr; }
+      form { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <aside class="sidebar">
+    <h2>SIMRS</h2>
+    <p>Dashboard</p>
+    <p>Data Pasien</p>
+    <p>Pendaftaran</p>
+  </aside>
+
+  <main class="main">
+    <header>
+      <h1>Dashboard Pasien</h1>
+      <p>Sistem Informasi Pendaftaran Pasien</p>
+    </header>
+
+    <section class="cards" aria-label="Ringkasan pasien">
+      <div class="card"><h3>Total Pasien</h3><h2 id="total">0</h2></div>
+      <div class="card"><h3>Laki-laki</h3><h2 id="laki">0</h2></div>
+      <div class="card"><h3>Perempuan</h3><h2 id="perempuan">0</h2></div>
+    </section>
+
+    <section class="panel">
+      <h2>Formulir Input Data Pasien</h2>
+      <form id="formPasien">
+        <input id="rm" placeholder="Nomor Rekam Medis" required>
+        <input id="nama" placeholder="Nama Pasien" required>
+        <input id="nik" placeholder="NIK (16 angka)" inputmode="numeric" maxlength="16" required>
+        <select id="jk" required>
+          <option value="">Pilih Jenis Kelamin</option>
+          <option value="Laki-laki">Laki-laki</option>
+          <option value="Perempuan">Perempuan</option>
+        </select>
+        <label for="tanggal">Tanggal Lahir</label>
+        <input type="date" id="tanggal" required>
+        <input id="telepon" type="tel" placeholder="Nomor Telepon" required>
+        <input id="alamat" placeholder="Alamat" required>
+        <select id="poli" required>
+          <option value="">Pilih Poli Tujuan</option>
+          <option>Poli Umum</option>
+          <option>Poli Anak</option>
+          <option>Poli Gigi</option>
+          <option>Poli Kandungan</option>
+        </select>
+        <button type="submit">Simpan Data Pasien</button>
+      </form>
+    </section>
+
+    <section class="panel">
+      <h2>Data Pasien Terdaftar</h2>
+      <div class="table-container">
+        <table>
+          <thead><tr><th>No</th><th>No. RM</th><th>Nama</th><th>Jenis Kelamin</th><th>Poli</th><th>Aksi</th></tr></thead>
+          <tbody id="daftarPasien"><tr><td colspan="6" class="kosong">Belum ada data pasien.</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const form = document.getElementById("formPasien");
+    const daftar = document.getElementById("daftarPasien");
+    let pasien = [];
+
+    form.addEventListener("submit", function(event) {
+      event.preventDefault();
+      const data = {
+        rm: document.getElementById("rm").value.trim(),
+        nama: document.getElementById("nama").value.trim(),
+        nik: document.getElementById("nik").value.trim(),
+        jk: document.getElementById("jk").value,
+        tanggal: document.getElementById("tanggal").value,
+        telepon: document.getElementById("telepon").value.trim(),
+        alamat: document.getElementById("alamat").value.trim(),
+        poli: document.getElementById("poli").value
+      };
+
+      if (!/^\d{16}$/.test(data.nik)) {
+        alert("NIK harus terdiri dari 16 angka.");
+        return;
+      }
+      if (pasien.some(item => item.rm.toLowerCase() === data.rm.toLowerCase())) {
+        alert("Nomor rekam medis sudah terdaftar.");
+        return;
+      }
+
+      pasien.push(data);
+      tampilkanPasien();
+      form.reset();
+      alert("Data pasien berhasil disimpan.");
+    });
+
+    function tampilkanPasien() {
+      daftar.innerHTML = "";
+      if (pasien.length === 0) {
+        const row = document.createElement("tr");
+        const cell = document.createElement("td");
+        cell.colSpan = 6;
+        cell.className = "kosong";
+        cell.textContent = "Belum ada data pasien.";
+        row.appendChild(cell);
+        daftar.appendChild(row);
+      }
+
+      pasien.forEach((p, index) => {
+        const row = document.createElement("tr");
+        [index + 1, p.rm, p.nama, p.jk, p.poli].forEach(value => {
+          const cell = document.createElement("td");
+          cell.textContent = value;
+          row.appendChild(cell);
+        });
+
+        const actionCell = document.createElement("td");
+        const deleteButton = document.createElement("button");
+        deleteButton.textContent = "Hapus";
+        deleteButton.className = "hapus";
+        deleteButton.addEventListener("click", () => {
+          pasien.splice(index, 1);
+          tampilkanPasien();
+        });
+        actionCell.appendChild(deleteButton);
+        row.appendChild(actionCell);
+        daftar.appendChild(row);
+      });
+
+      document.getElementById("total").textContent = pasien.length;
+      document.getElementById("laki").textContent = pasien.filter(p => p.jk === "Laki-laki").length;
+      document.getElementById("perempuan").textContent = pasien.filter(p => p.jk === "Perempuan").length;
+    }
+  </script>
+</body>
+</html>
